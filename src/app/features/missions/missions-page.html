@@ -1,0 +1,75 @@
+<section class="container">
+  <div class="page-head">
+    <div>
+      <h1>Misiones disponibles</h1>
+      <p class="muted">{{ store.missions().length }} misiones en la ciudad · has completado {{ store.myCompletedIds().size }}</p>
+    </div>
+    <button class="btn ghost" (click)="location.locate()">
+      {{ location.status() === 'ok' ? '📍 Ordenadas por cercanía' : '📍 Ordenar por cercanía' }}
+    </button>
+  </div>
+
+  <div class="filters">
+    <input
+      class="search"
+      placeholder="Buscar misión…"
+      [ngModel]="query()"
+      (ngModelChange)="query.set($event)"
+    />
+    <div class="seg">
+      @for (f of ['todas', 'pendientes', 'completadas']; track f) {
+        <button [class.active]="filter() === f" (click)="filter.set($any(f))">{{ f }}</button>
+      }
+    </div>
+    <select [ngModel]="category()" (ngModelChange)="category.set($event)">
+      <option value="">Todas las categorías</option>
+      @for (c of categories; track c.value) {
+        <option [value]="c.value">{{ c.emoji }} {{ c.label }}</option>
+      }
+    </select>
+  </div>
+
+  @if (store.loading()) {
+    <p class="muted center">Cargando misiones…</p>
+  } @else if (!list().length) {
+    <div class="empty card">
+      <div class="big">🔍</div>
+      <p>No hay misiones con estos filtros.</p>
+      <a class="btn primary" routerLink="/">Crear una en el mapa</a>
+    </div>
+  }
+
+  <div class="grid">
+    @for (item of list(); track item.mission.id) {
+      <article class="mission card" [class.is-done]="item.done">
+        <div class="m-head">
+          <span class="m-emoji">{{ emoji(item.mission.category) }}</span>
+          <div class="m-title">
+            <h3>{{ item.mission.title }}</h3>
+            <span class="tag">{{ item.mission.category }}</span>
+          </div>
+          <span class="m-points">+{{ item.mission.points }}</span>
+        </div>
+        @if (item.mission.description) {
+          <p class="m-desc">{{ item.mission.description }}</p>
+        }
+        <div class="m-meta muted">
+          <span>👥 {{ item.count }}</span>
+          @if (item.distance !== null) {
+            <span>📏 {{ fmt(item.distance) }}</span>
+          }
+        </div>
+        <div class="m-actions">
+          <a class="btn ghost small" routerLink="/" [queryParams]="{ mission: item.mission.id }">Ver en mapa</a>
+          @if (item.done) {
+            <span class="done-badge">✅ Completada</span>
+          } @else {
+            <button class="btn primary small" [disabled]="busy() === item.mission.id" (click)="complete(item.mission)">
+              {{ busy() === item.mission.id ? '…' : 'Completar' }}
+            </button>
+          }
+        </div>
+      </article>
+    }
+  </div>
+</section>
