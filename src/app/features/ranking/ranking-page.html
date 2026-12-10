@@ -1,0 +1,46 @@
+<section class="container narrow">
+  <div class="page-head">
+    <h1>🏆 Clasificación</h1>
+    <p class="muted">
+      Se actualiza en tiempo real.
+      @if (myRank()) {
+        Vas en el puesto <strong>#{{ myRank() }}</strong> con <strong>{{ store.myPoints() }}</strong> puntos.
+      } @else {
+        Completa una misión para entrar al ranking.
+      }
+    </p>
+  </div>
+
+  @if (!ranked().length) {
+    <div class="empty card">
+      <div class="big">🏁</div>
+      <p>Aún nadie ha completado misiones. ¡Sé el primero!</p>
+    </div>
+  } @else {
+    <div class="podium">
+      @for (e of podium(); track e.participant_id; let i = $index) {
+        <div class="step card" [class]="'step card place-' + (i + 1)" [class.me]="e.participant_id === participant.id">
+          <div class="medal">{{ medals[i] }}</div>
+          <div class="avatar">{{ initials(e.display_name) }}</div>
+          <strong class="name">{{ e.display_name }}</strong>
+          <span class="pts">{{ e.total_points }} pts</span>
+          <span class="muted small">{{ e.missions_completed }} misiones</span>
+        </div>
+      }
+    </div>
+
+    @if (rest().length) {
+      <ol class="list card" start="4">
+        @for (e of rest(); track e.participant_id; let i = $index) {
+          <li [class.me]="e.participant_id === participant.id">
+            <span class="pos">#{{ i + 4 }}</span>
+            <span class="avatar sm">{{ initials(e.display_name) }}</span>
+            <span class="name">{{ e.display_name }}</span>
+            <span class="muted small">{{ e.missions_completed }} misiones</span>
+            <span class="pts">{{ e.total_points }}</span>
+          </li>
+        }
+      </ol>
+    }
+  }
+</section>
