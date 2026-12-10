@@ -1,0 +1,63 @@
+<div class="map-wrap">
+  <div #map class="map" [class.creating]="createMode()"></div>
+
+  <div class="hud card">
+    <div class="hud-stat">
+      <strong>{{ done() }}/{{ total() }}</strong>
+      <span>misiones completadas</span>
+    </div>
+    <div class="progress"><div class="bar" [style.width.%]="total() ? (done() / total()) * 100 : 0"></div></div>
+  </div>
+
+  <div class="fabs">
+    <button class="fab secondary" (click)="locateMe()" [disabled]="locating()" title="Mi ubicación">
+      {{ locating() ? '⏳' : '📍' }}
+    </button>
+    <button class="fab" [class.cancel]="createMode()" (click)="toggleCreate()">
+      {{ createMode() ? '✕ Cancelar' : '+ Crear misión' }}
+    </button>
+  </div>
+
+  @if (createMode()) {
+    <form class="create-panel card" (ngSubmit)="saveMission()">
+      @if (!draft()) {
+        <div class="hint">
+          <div class="hint-emoji">👆</div>
+          <strong>Toca el mapa</strong>
+          <p class="muted">para colocar el marcador de tu nueva misión.</p>
+          <button type="button" class="btn ghost small" (click)="locateMe(); useMyLocationForDraft()">
+            Usar mi ubicación
+          </button>
+        </div>
+      } @else {
+        <h3>Nueva misión</h3>
+        <p class="muted coords">📌 {{ draft()!.lat.toFixed(5) }}, {{ draft()!.lng.toFixed(5) }} · arrastra el pin para ajustar</p>
+        <label>
+          Título
+          <input name="title" [(ngModel)]="form.title" placeholder="Ej. Encuentra la fuente escondida" maxlength="80" required />
+        </label>
+        <label>
+          Descripción
+          <textarea name="description" [(ngModel)]="form.description" rows="2" placeholder="¿Qué deben buscar o hacer?"></textarea>
+        </label>
+        <div class="two">
+          <label>
+            Categoría
+            <select name="category" [(ngModel)]="form.category">
+              @for (c of categories; track c.value) {
+                <option [value]="c.value">{{ c.emoji }} {{ c.label }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Puntos
+            <input name="points" type="number" min="1" max="100" [(ngModel)]="form.points" />
+          </label>
+        </div>
+        <button class="btn primary full" type="submit" [disabled]="saving() || form.title.trim().length < 3">
+          {{ saving() ? 'Publicando…' : 'Publicar misión' }}
+        </button>
+      }
+    </form>
+  }
+</div>
