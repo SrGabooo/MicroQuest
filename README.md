@@ -16,7 +16,7 @@ MicroQuest permite crear misiones geolocalizadas que otros usuarios pueden compl
 | 1 | Mapa con misiones | `features/map` (Leaflet + OpenStreetMap) |
 | 2 | Crear misión colocando un marcador | Botón **+ Crear misión** → toca el mapa → formulario |
 | 3 | Consultar misiones disponibles | `features/missions` (filtros, búsqueda, orden por cercanía) |
-| 4 | Marcar misión como completada | Popup del mapa o tarjeta de misión |
+| 4 | Marcar misión como completada | Popup del mapa o tarjeta de misión, **solo estando a menos de 100 m** (validado en Supabase) |
 | 5 | Sumar puntos al participante | Vista `leaderboard` en PostgreSQL |
 | 6 | Clasificación | `features/ranking` (podio + lista, en tiempo real) |
 
@@ -40,6 +40,7 @@ Migraciones en [`supabase/migrations`](supabase/migrations):
 - `participants`: identidad ligera (uuid guardado en el navegador + nombre visible).
 - Vista `leaderboard`: puntos totales y misiones completadas por participante.
 - RLS activado: lectura e inserción públicas (prototipo), sin edición ni borrado de misiones.
+- Función `complete_mission()`: única vía para completar una misión. Calcula en el servidor la distancia (Haversine) entre el jugador y la misión y rechaza si supera 100 m (+ hasta 50 m de tolerancia por precisión del GPS). La inserción directa en `mission_completions` está bloqueada.
 - Realtime habilitado en las tres tablas.
 
 ## Desarrollo local
