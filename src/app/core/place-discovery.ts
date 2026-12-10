@@ -226,7 +226,7 @@ export async function discoverPlaces(city: CityRef): Promise<NewMission[]> {
   );
 
   return top.map((c, i) => ({
-    title: c.title.slice(0, 80),
+    title: (c.title.charAt(0).toUpperCase() + c.title.slice(1)).slice(0, 80),
     description: descriptions[i],
     latitude: c.lat,
     longitude: c.lng,
