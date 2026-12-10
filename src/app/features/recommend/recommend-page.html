@@ -1,0 +1,68 @@
+<section class="container narrow">
+  <a class="back" routerLink="/mis-lugares">← Mis lugares</a>
+  <h1>⭐ Recomendar un lugar</h1>
+  <p class="muted">
+    Agrega un lugar que te guste{{ cityService.city() ? ' en ' + cityService.city()!.name : '' }}. Se guarda en
+    <b>tus lugares</b> y, si quieres, lo pueden ver los demás exploradores.
+  </p>
+
+  <form class="card form" (ngSubmit)="save()">
+    <label class="field">
+      <span>Nombre del lugar</span>
+      <input name="title" [(ngModel)]="form.title" placeholder="Ej. Cevichería Don Pepe" maxlength="80" required />
+    </label>
+
+    <div class="field">
+      <span>¿Qué tipo de lugar es?</span>
+      <div class="types" role="radiogroup">
+        @for (t of types; track t.value) {
+          <button
+            type="button"
+            class="type"
+            role="radio"
+            [attr.aria-checked]="form.type === t.value"
+            [class.on]="form.type === t.value"
+            (click)="form.type = t.value"
+          >
+            <span class="type-emoji">{{ t.emoji }}</span>
+            <span>{{ t.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <label class="field">
+      <span>Descripción <small class="muted">(opcional)</small></span>
+      <textarea name="description" [(ngModel)]="form.description" rows="2" placeholder="¿Por qué lo recomiendas?"></textarea>
+    </label>
+
+    <div class="field">
+      <span>Ubicación</span>
+      <div class="map-wrap">
+        <div #map class="map"></div>
+      </div>
+      <div class="map-help">
+        <small class="muted">Toca el mapa o arrastra la ⭐ para marcar el lugar exacto.</small>
+        <button type="button" class="btn ghost small" (click)="useMyLocation()">📍 Usar mi ubicación</button>
+      </div>
+    </div>
+
+    <label class="switch-row">
+      <span class="switch-text">
+        <strong>{{ form.isPublic ? '🌎 Visible para todos' : '🔒 Solo para mí' }}</strong>
+        <small class="muted">
+          {{
+            form.isPublic
+              ? 'Aparecerá en el mapa y en los lugares de la ciudad para los demás exploradores.'
+              : 'Solo tú lo verás en tu mapa y en "Mis lugares". Puedes hacerlo público cuando quieras.'
+          }}
+        </small>
+      </span>
+      <input type="checkbox" class="switch" name="isPublic" [(ngModel)]="form.isPublic" />
+    </label>
+
+    <button class="btn primary full big" type="submit" [disabled]="!canSave()">
+      {{ saving() ? 'Guardando…' : 'Guardar lugar' }}
+    </button>
+  </form>
+</section>

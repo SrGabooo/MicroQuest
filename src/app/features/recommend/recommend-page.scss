@@ -1,0 +1,86 @@
+.back { color: var(--sea); font-weight: 700; text-decoration: none; }
+h1 { margin: 8px 0 4px; }
+.form {
+  margin-top: 16px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  > span { font-weight: 800; }
+}
+.types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  &.on { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 12%, var(--surface)); }
+}
+.type-emoji { font-size: 1.6rem; }
+.map-wrap {
+  position: relative;
+  height: 260px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+}
+.map { position: absolute; inset: 0; cursor: crosshair; }
+.map-help { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  cursor: pointer;
+}
+.switch-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.switch {
+  appearance: none;
+  width: 52px;
+  height: 30px;
+  padding: 0;
+  border-radius: 99px;
+  background: var(--border);
+  border: none;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s;
+  }
+  &:checked { background: var(--success); }
+  &:checked::after { transform: translateX(22px); }
+  &:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
+}
+.big { padding: 14px; font-size: 1.05rem; }
