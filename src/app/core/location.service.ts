@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { KEYS, readItem, writeItem } from './device-storage';
 
 export interface UserPosition {
   lat: number;
@@ -17,6 +18,8 @@ export class LocationService {
   readonly status = signal<'idle' | 'locating' | 'ok' | 'denied'>('idle');
   /** El jugador decidió seguir sin ubicación. */
   readonly skipped = signal(false);
+  /** El jugador ya activó la ubicación antes en este dispositivo. */
+  readonly rememberedOn = signal(readItem(KEYS.locationEnabled) === '1');
   private watchId: number | null = null;
 
   /** true si el navegador ya concedió el permiso antes (no hará falta preguntar). */
@@ -46,10 +49,16 @@ export class LocationService {
           const p = this.toPosition(pos);
           this.position.set(p);
           this.status.set('ok');
+          writeItem(KEYS.locationEnabled, '1');
+          this.rememberedOn.set(true);
           this.startWatching();
           resolve(p);
         },
-        () => {
+        (err) => {
+          if (err.code === err.PERMISSION_DENIED) {
+            writeItem(KEYS.locationEnabled, null);
+            this.rememberedOn.set(false);
+          }
           this.status.set(this.position() ? 'ok' : 'denied');
           resolve(this.position());
         },
