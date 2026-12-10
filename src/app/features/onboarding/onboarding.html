@@ -1,0 +1,60 @@
+<div class="ob">
+  <div class="ob-bg" aria-hidden="true">
+    <span class="float f1">🏖️</span><span class="float f2">🗿</span><span class="float f3">⛪</span>
+    <span class="float f4">🌄</span><span class="float f5">🏛️</span><span class="float f6">⭐</span>
+  </div>
+
+  <div class="ob-card">
+    <div class="ob-logo">
+      <span class="logo-pin">🗺️</span>
+      <span class="logo-text">Micro<b>Quest</b></span>
+    </div>
+    <p class="ob-tag">Explora tu ciudad como un videojuego</p>
+
+    <div class="steps" aria-hidden="true">
+      <span [class.on]="true"></span><span [class.on]="step() === 'location'"></span>
+    </div>
+
+    @if (step() === 'nick') {
+      <form (ngSubmit)="saveNick()" class="ob-form">
+        <label for="nick">Ingresa tu nickname</label>
+        <input
+          id="nick"
+          name="nick"
+          [(ngModel)]="nick"
+          placeholder="Ej. ExploradorManta"
+          maxlength="30"
+          autocomplete="nickname"
+          autofocus
+        />
+        @if (error()) {
+          <p class="ob-error">{{ error() }}</p>
+        }
+        <button class="ob-btn" type="submit" [disabled]="saving() || nick.trim().length < 2">
+          {{ saving() ? 'Guardando…' : 'Entrar al juego ▶' }}
+        </button>
+      </form>
+    } @else {
+      <div class="ob-form">
+        <div class="radar" [class.scanning]="location.status() === 'locating'">
+          <span class="radar-ring"></span><span class="radar-ring r2"></span>
+          <span class="radar-person">🧍</span>
+        </div>
+        <h2>¡Hola, {{ participant.displayName() }}!</h2>
+        <p class="ob-text">
+          Activa tu ubicación en tiempo real para verte en el mapa, descubrir los lugares de tu ciudad y
+          completar misiones al llegar a ellos.
+        </p>
+        @if (location.status() === 'denied') {
+          <p class="ob-error">
+            No pudimos acceder a tu ubicación. Revisa el permiso de ubicación del navegador y vuelve a intentarlo.
+          </p>
+        }
+        <button class="ob-btn" (click)="enableLocation()" [disabled]="location.status() === 'locating'">
+          {{ location.status() === 'locating' ? 'Detectando tu ubicación…' : '📍 Activar ubicación' }}
+        </button>
+        <button class="ob-link" type="button" (click)="skip()">Seguir sin ubicación</button>
+      </div>
+    }
+  </div>
+</div>
