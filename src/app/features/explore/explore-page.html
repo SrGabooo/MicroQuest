@@ -4,9 +4,9 @@
     <div class="city">
       <span class="eyebrow">
         @switch (cityService.status()) {
-          @case ('detecting') { 📡 Detectando tu ciudad… }
+          @case ('detecting') { {{ browsing() ? '🌎 Cambiando de ciudad…' : '📡 Detectando tu ciudad…' }} }
           @case ('discovering') { 🔎 Buscando los mejores lugares… }
-          @default { 📍 Estás explorando }
+          @default { {{ browsing() ? '🔭 Viendo otra ciudad' : '📍 Estás explorando' }} }
         }
       </span>
       @if (city(); as c) {
@@ -14,11 +14,20 @@
         @if (c.country) {
           <span class="country">{{ c.country }}</span>
         }
+        <div class="city-actions">
+          <button class="btn ghost small" (click)="openPicker()">🌎 Cambiar ciudad</button>
+          @if (browsing()) {
+            <button class="btn primary small" (click)="cityService.backToMine()">📍 Volver a mi ciudad</button>
+          }
+        </div>
       } @else if (location.status() === 'ok' || location.status() === 'locating') {
         <h1 class="skeleton-text">Ubicando…</h1>
       } @else {
         <h1>Tu ciudad</h1>
-        <button class="btn primary small" (click)="location.locate()">📍 Activar ubicación</button>
+        <div class="city-actions">
+          <button class="btn primary small" (click)="location.locate()">📍 Activar ubicación</button>
+          <button class="btn ghost small" (click)="openPicker()">🌎 Elegir ciudad</button>
+        </div>
       }
     </div>
 
@@ -69,7 +78,13 @@
   <section class="places">
     <div class="places-head">
       <h2>🔥 Lugares más visitados{{ city() ? ' de ' + city()!.name : '' }}</h2>
-      <span class="muted">Toca un lugar para ver la ruta · visítalo (a menos de {{ radius }} m) para sumar puntos</span>
+      <span class="muted">
+        @if (browsing()) {
+          Estás viendo {{ city()?.name }} · para registrar visitas tienes que estar en el lugar
+        } @else {
+          Toca un lugar para ver la ruta · visítalo (a menos de {{ radius }} m) para sumar puntos
+        }
+      </span>
     </div>
 
     @if (cityService.status() === 'discovering' || (cityService.status() === 'detecting' && !places().length)) {
@@ -143,3 +158,7 @@
     }
   </section>
 </section>
+
+@if (pickerOpen()) {
+  <mq-city-picker (closed)="pickerOpen.set(false)" />
+}

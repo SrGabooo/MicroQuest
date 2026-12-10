@@ -29,6 +29,7 @@
 }
 .eyebrow { font-weight: 700; color: var(--coral); text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.78rem; }
 .country { color: var(--muted); font-weight: 600; }
+.city-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .skeleton-text { opacity: 0.4; }
 
 .level {

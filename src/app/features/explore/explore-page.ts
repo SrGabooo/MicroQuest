@@ -22,6 +22,7 @@ import { RouteService, WalkingRoute, formatDuration } from '../../core/route.ser
 import { distanceMeters, formatDistance } from '../../core/geo';
 import { levelFor } from '../../core/levels';
 import { fallbackDescription } from '../../core/place-descriptions';
+import { CityPicker } from './city-picker';
 
 /** Radio (m) para considerar que una misión pertenece a la zona del jugador. */
 const AREA_RADIUS_M = 15000;
@@ -39,7 +40,7 @@ interface PlaceView {
 
 @Component({
   selector: 'mq-explore-page',
-  imports: [RouterLink],
+  imports: [RouterLink, CityPicker],
   templateUrl: './explore-page.html',
   styleUrl: './explore-page.scss',
 })
@@ -69,6 +70,10 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
   protected readonly emoji = categoryEmoji;
   protected readonly radius = COMPLETION_RADIUS_M;
   protected readonly city = this.cityService.city;
+  protected readonly browsing = this.cityService.browsing;
+  protected readonly pickerOpen = signal(false);
+  /** Ciudad cuyos lugares hay que encuadrar cuando lleguen. */
+  private fitCityPending: string | null = null;
   protected readonly selectedId = signal<string | null>(null);
   protected readonly walk = signal<WalkingRoute | null>(null);
   protected readonly routing = signal(false);
@@ -78,7 +83,9 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
   protected readonly cityMissions = computed(() => {
     const city = this.city();
     const pos = this.location.position();
-    const center = pos ?? (city ? { lat: city.lat, lng: city.lng } : null);
+    // Viendo otra ciudad: se filtra alrededor de esa ciudad, no de la posición del jugador
+    const cityCenter = city ? { lat: city.lat, lng: city.lng } : null;
+    const center = this.browsing() ? cityCenter : (pos ?? cityCenter);
     return this.store
       .missions()
       .filter(
@@ -127,6 +134,12 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
     effect(() => {
       const pos = this.location.position();
       if (pos) untracked(() => this.cityService.update(pos));
+    });
+    // Al cambiar de ciudad, el mapa viaja hasta ella
+    effect(() => {
+      const city = this.city();
+      const browsing = this.browsing();
+      untracked(() => this.focusCity(city, browsing));
     });
     // Marcadores
     effect(() => {
@@ -315,11 +328,23 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
         this.markers.delete(id);
       }
     }
+    if (this.fitCityPending && this.fitCityPending === this.city()?.name && places.length) {
+      this.fitCityPending = null;
+      this.map.fitBounds(L.latLngBounds(places.map((p) => [p.mission.latitude, p.mission.longitude] as L.LatLngTuple)), {
+        padding: [40, 40],
+        maxZoom: 15,
+      });
+    }
     const focus = this.route.snapshot.queryParamMap.get('mission');
     if (focus && !this.centeredOnMissions) {
-      const target = places.find((p) => p.mission.id === focus)?.mission ?? this.store.missions().find((m) => m.id === focus);
-      if (target) {
+      const inList = places.find((p) => p.mission.id === focus)?.mission;
+      const target = inList ?? this.store.missions().find((m) => m.id === focus);
+      if (target && !inList && target.city && target.city !== this.city()?.name) {
+        // El lugar es de otra ciudad: se cambia a esa ciudad
+        this.cityService.browse({ name: target.city, country: target.country ?? '', lat: target.latitude, lng: target.longitude });
+      } else if (target) {
         this.centeredOnMissions = true;
+        this.fitCityPending = null;
         this.map.setView([target.latitude, target.longitude], 16);
         this.markers.get(target.id)?.openPopup();
       }
@@ -334,11 +359,40 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
 
   // ---------- Ruta ----------
 
+  private focusCity(city: { name: string; lat: number; lng: number } | null, browsing: boolean): void {
+    if (!this.map || !city) return;
+    if (browsing) {
+      this.clearRoute();
+      this.map.closePopup();
+      this.map.setView([city.lat, city.lng], 13);
+      this.fitCityPending = city.name;
+      this.renderMarkers();
+    } else {
+      this.fitCityPending = null;
+      const pos = this.location.position();
+      if (pos && this.centeredOnUser) this.map.setView([pos.lat, pos.lng], 15);
+    }
+  }
+
+  protected openPicker(): void {
+    this.pickerOpen.set(true);
+  }
+
   async selectPlace(m: Mission, scroll = true): Promise<void> {
     this.selectedId.set(m.id);
     this.renderMarkers();
     if (scroll) this.mapBox().nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const pos = this.location.position();
+    // Lugar lejano (otra ciudad): se muestra en el mapa sin ruta a pie
+    if (pos && distanceMeters(pos.lat, pos.lng, m.latitude, m.longitude) > 50000) {
+      this.walk.set(null);
+      this.routeLayer?.remove();
+      this.routeLayer = undefined;
+      this.map?.flyTo([m.latitude, m.longitude], 16);
+      setTimeout(() => this.markers.get(m.id)?.openPopup(), 400);
+      this.toast.show(`📍 ${m.title} está en ${m.city ?? 'otra ciudad'}. Ve allí para registrar tu visita.`, 'info');
+      return;
+    }
     if (!pos) {
       this.map?.flyTo([m.latitude, m.longitude], 16);
       this.markers.get(m.id)?.openPopup();

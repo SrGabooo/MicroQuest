@@ -45,7 +45,7 @@ export class RecommendPage implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     const pos = this.location.position();
-    const city = this.cityService.city();
+    const city = this.cityService.detected();
     const center: L.LatLngTuple = pos ? [pos.lat, pos.lng] : city ? [city.lat, city.lng] : [5, -70];
     this.map = L.map(this.mapEl().nativeElement, { zoomControl: true }).setView(center, pos || city ? 16 : 3);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -110,7 +110,7 @@ export class RecommendPage implements AfterViewInit, OnDestroy {
     if (!(await this.participant.requireName())) return;
     this.saving.set(true);
     try {
-      const city = this.cityService.city();
+      const city = this.cityService.detected();
       await this.store.createMission({
         title: this.form.title.trim(),
         description: this.form.description.trim(),

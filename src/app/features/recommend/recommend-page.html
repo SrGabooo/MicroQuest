@@ -2,7 +2,7 @@
   <a class="back" routerLink="/mis-lugares">← Mis lugares</a>
   <h1>⭐ Recomendar un lugar</h1>
   <p class="muted">
-    Agrega un lugar que te guste{{ cityService.city() ? ' en ' + cityService.city()!.name : '' }}. Se guarda en
+    Agrega un lugar que te guste{{ cityService.detected() ? ' en ' + cityService.detected()!.name : '' }}. Se guarda en
     <b>tus lugares</b> y, si quieres, lo pueden ver los demás exploradores.
   </p>
 
