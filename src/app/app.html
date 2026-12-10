@@ -1,0 +1,34 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">
+    <span class="brand-logo">🗺️</span>
+    <span>Micro<b>Quest</b></span>
+  </a>
+  <nav class="tabs">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+      <span class="tab-icon">🗺️</span><span class="tab-label">Mapa</span>
+    </a>
+    <a routerLink="/misiones" routerLinkActive="active">
+      <span class="tab-icon">🎯</span><span class="tab-label">Misiones</span>
+    </a>
+    <a routerLink="/ranking" routerLinkActive="active">
+      <span class="tab-icon">🏆</span><span class="tab-label">Ranking</span>
+    </a>
+  </nav>
+  <button class="player" (click)="participant.promptOpen.set(true)" title="Cambiar nombre">
+    <span class="player-name">{{ participant.displayName() ?? 'Invitado' }}</span>
+    <span class="points-pill">⭐ {{ store.myPoints() }}</span>
+  </button>
+</header>
+
+@if (store.error()) {
+  <div class="banner-error">{{ store.error() }}</div>
+}
+
+<main class="page">
+  <router-outlet />
+</main>
+
+@if (participant.promptOpen()) {
+  <mq-name-dialog />
+}
+<mq-toast-host />
