@@ -29,7 +29,8 @@ MicroQuest permite crear misiones geolocalizadas que otros usuarios pueden compl
 6. **Usuario guardado en el dispositivo:** el nickname, el id de jugador, la ubicación activada y tus visitas quedan en el navegador; al volver entras directo.
 7. **Visitas:** cada lugar cuenta cuántas veces lo visitaste (pausa de 30 min entre visitas). La primera visita da los puntos.
 8. **Recomendar lugar:** agregas restaurantes, parques, canchas, tiendas, farmacias… con su ubicación en el mapa. Se guardan en *Mis lugares* como privados y puedes activar que los vean los demás.
-9. **Niveles "Conocer &lt;ciudad&gt;":** cuantos más lugares visitas (a menos de 100 m), más subes: Recién llegado → Turista curioso → Explorador → Conocedor → Guía local → Leyenda.
+9. **Cambiar ciudad:** con "🌎 Cambiar ciudad" puedes ver los lugares de otra ciudad (las que ya tienen lugares o cualquiera que busques; si es nueva, se descubren sus lugares al momento). Para registrar visitas hay que estar en el lugar. "📍 Volver a mi ciudad" regresa a tu ubicación.
+10. **Niveles "Conocer &lt;ciudad&gt;":** cuantos más lugares visitas (a menos de 100 m), más subes: Recién llegado → Turista curioso → Explorador → Conocedor → Guía local → Leyenda.
 
 ## Arquitectura
 ```
