@@ -252,3 +252,55 @@ textarea { resize: vertical; }
 .mq-popup-photo { width: 100%; height: 120px; object-fit: cover; border-radius: 10px; display: block; }
 .mq-popup-actions { display: flex; gap: 6px; button { flex: 1; } }
 .leaflet-container { font-family: 'Nunito', system-ui, sans-serif; background: var(--bg); }
+
+.link-btn {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Ruta de llegada */
+.mq-route-flow { animation: route-flow 1s linear infinite; }
+@keyframes route-flow { to { stroke-dashoffset: -16; } }
+.mq-route-start {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--success);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.mq-route-flag {
+  font-size: 34px;
+  line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+  animation: me-bob 0.9s ease-in-out infinite alternate;
+  span {
+    display: block;
+    margin-top: 2px;
+    width: max-content;
+    padding: 1px 8px;
+    border-radius: 99px;
+    background: var(--coral);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+  }
+}
+.mq-pin.dim { opacity: 0.45; transform: rotate(-45deg) scale(0.85); }
+.mq-pin { position: relative; }
+.mq-pin-lock {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  transform: rotate(45deg);
+  font-style: normal;
+  font-size: 12px;
+}

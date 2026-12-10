@@ -7,6 +7,16 @@ export const routes: Routes = [
     title: 'MicroQuest · Explorar',
   },
   {
+    path: 'mis-lugares',
+    loadComponent: () => import('./features/my-places/my-places-page').then((m) => m.MyPlacesPage),
+    title: 'MicroQuest · Mis lugares',
+  },
+  {
+    path: 'recomendar',
+    loadComponent: () => import('./features/recommend/recommend-page').then((m) => m.RecommendPage),
+    title: 'MicroQuest · Recomendar lugar',
+  },
+  {
     path: 'misiones',
     loadComponent: () => import('./features/missions/missions-page').then((m) => m.MissionsPage),
     title: 'MicroQuest · Misiones',

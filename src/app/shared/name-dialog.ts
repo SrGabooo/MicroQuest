@@ -9,8 +9,8 @@ import { ParticipantService } from '../core/participant.service';
     <div class="backdrop" (click)="cancel()">
       <form class="dialog card" (click)="$event.stopPropagation()" (ngSubmit)="save()">
         <div class="dialog-emoji">🧭</div>
-        <h2>¿Cómo te llamas, explorador?</h2>
-        <p class="muted">Tu nombre aparecerá en la clasificación al completar misiones.</p>
+        <h2>Tu nickname</h2>
+        <p class="muted">Está guardado en este dispositivo y aparece en la clasificación.</p>
         <input
           name="name"
           [(ngModel)]="name"
@@ -23,6 +23,9 @@ import { ParticipantService } from '../core/participant.service';
         @if (error()) {
           <p class="error-text">{{ error() }}</p>
         }
+        @if (participant.hasName()) {
+          <button type="button" class="link-btn" (click)="logout()">Salir y entrar con otro usuario</button>
+        }
         <div class="row-end">
           <button type="button" class="btn ghost" (click)="cancel()">Ahora no</button>
           <button type="submit" class="btn primary" [disabled]="saving() || name.trim().length < 2">
@@ -34,7 +37,7 @@ import { ParticipantService } from '../core/participant.service';
   `,
 })
 export class NameDialog {
-  private readonly participant = inject(ParticipantService);
+  protected readonly participant = inject(ParticipantService);
   name = this.participant.displayName() ?? '';
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
@@ -50,6 +53,12 @@ export class NameDialog {
       this.error.set((e as Error).message);
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  logout(): void {
+    if (confirm('¿Salir de este usuario en este dispositivo? Tus puntos quedan guardados en el ranking.')) {
+      this.participant.logout();
     }
   }
 
