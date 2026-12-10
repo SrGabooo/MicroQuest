@@ -1,0 +1,160 @@
+<section class="explore">
+  <!-- Ciudad detectada + nivel -->
+  <header class="city-bar">
+    <div class="city">
+      <span class="eyebrow">
+        @switch (cityService.status()) {
+          @case ('detecting') { 📡 Detectando tu ciudad… }
+          @case ('discovering') { 🔎 Buscando los mejores lugares… }
+          @default { 📍 Estás explorando }
+        }
+      </span>
+      @if (city(); as c) {
+        <h1>{{ c.name }}</h1>
+        @if (c.country) {
+          <span class="country">{{ c.country }}</span>
+        }
+      } @else if (location.status() === 'ok' || location.status() === 'locating') {
+        <h1 class="skeleton-text">Ubicando…</h1>
+      } @else {
+        <h1>Tu ciudad</h1>
+        <button class="btn primary small" (click)="location.locate()">📍 Activar ubicación</button>
+      }
+    </div>
+
+    <div class="level card">
+      <div class="level-badge">{{ level().badge }}</div>
+      <div class="level-info">
+        <span class="level-track">Conocer {{ city()?.name ?? 'tu ciudad' }}</span>
+        <strong>Nivel {{ level().level }} · {{ level().title }}</strong>
+        <div class="xp"><div class="xp-fill" [style.width.%]="level().progress * 100"></div></div>
+        <span class="level-next">
+          @if (level().nextAt !== null) {
+            {{ level().visited }}/{{ level().nextAt }} lugares visitados para el nivel {{ level().level + 1 }}
+          } @else {
+            ¡Nivel máximo! {{ level().visited }} lugares visitados
+          }
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mapa en recuadro -->
+  <div class="map-box" #mapBox>
+    <div #map class="map" [class.creating]="createMode()"></div>
+
+    @if (walk(); as w) {
+      <div class="route-chip">
+        <span class="route-icon">🚶</span>
+        <div class="route-text">
+          <strong>{{ fmtDistance(w.distance) }} · {{ fmtDuration(w.duration) }}</strong>
+          <span>hacia {{ selected()?.mission?.title }}{{ w.approximate ? ' (línea recta aprox.)' : '' }}</span>
+        </div>
+        <button class="chip-close" (click)="clearRoute()" aria-label="Quitar ruta">✕</button>
+      </div>
+    } @else if (routing()) {
+      <div class="route-chip"><span class="route-icon">🧭</span><span>Calculando ruta…</span></div>
+    }
+
+    <div class="map-tools">
+      <button class="tool" (click)="centerOnMe()" title="Centrar en mí">🧍</button>
+      <button class="tool create" [class.cancel]="createMode()" (click)="toggleCreate()">
+        {{ createMode() ? '✕ Cancelar' : '+ Crear misión' }}
+      </button>
+    </div>
+
+    @if (createMode()) {
+      <form class="create-panel card" (ngSubmit)="saveMission()">
+        @if (!draft()) {
+          <div class="hint">
+            <strong>👆 Toca el mapa</strong>
+            <p class="muted">para colocar el marcador de tu misión.</p>
+          </div>
+        } @else {
+          <h3>Nueva misión</h3>
+          <p class="muted coords">Arrastra el pin ➕ para ajustar el lugar</p>
+          <input name="title" [(ngModel)]="form.title" placeholder="Título: Ej. Encuentra el mural" maxlength="80" required />
+          <textarea name="description" [(ngModel)]="form.description" rows="2" placeholder="¿Qué deben buscar o hacer?"></textarea>
+          <div class="two">
+            <select name="category" [(ngModel)]="form.category">
+              @for (c of categories; track c.value) {
+                <option [value]="c.value">{{ c.emoji }} {{ c.label }}</option>
+              }
+            </select>
+            <input name="points" type="number" min="1" max="100" [(ngModel)]="form.points" aria-label="Puntos" />
+          </div>
+          <button class="btn primary full" type="submit" [disabled]="saving() || form.title.trim().length < 3">
+            {{ saving() ? 'Publicando…' : 'Publicar misión' }}
+          </button>
+        }
+      </form>
+    }
+  </div>
+
+  <!-- Lugares más visitados -->
+  <section class="places">
+    <div class="places-head">
+      <h2>🔥 Lugares más visitados{{ city() ? ' de ' + city()!.name : '' }}</h2>
+      <span class="muted">Toca un lugar para ver la ruta · visítalo (a menos de {{ radius }} m) para sumar puntos</span>
+    </div>
+
+    @if (cityService.status() === 'discovering' || (cityService.status() === 'detecting' && !places().length)) {
+      <div class="grid">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="place card skeleton"><div class="photo"></div><div class="body"><span></span><span></span></div></div>
+        }
+      </div>
+    } @else if (!places().length) {
+      <div class="empty card">
+        @if (!location.position()) {
+          <p>📍 Activa tu ubicación para descubrir los lugares de tu ciudad.</p>
+          <button class="btn primary" (click)="location.locate()">Activar ubicación</button>
+        } @else {
+          <p>Aún no hay lugares registrados aquí. ¡Crea la primera misión con <b>+ Crear misión</b>!</p>
+        }
+      </div>
+    } @else {
+      <div class="grid">
+        @for (p of places(); track p.mission.id; let i = $index) {
+          <article
+            class="place card"
+            [class.selected]="selectedId() === p.mission.id"
+            [class.done]="p.done"
+            (click)="selectPlace(p.mission)"
+            tabindex="0"
+            (keydown.enter)="selectPlace(p.mission)"
+          >
+            <div class="photo">
+              @if (p.mission.photo_url) {
+                <img [src]="p.mission.photo_url" [alt]="p.mission.title" loading="lazy" referrerpolicy="no-referrer" />
+              } @else {
+                <span class="photo-emoji">{{ emoji(p.mission.category) }}</span>
+              }
+              <span class="rank">#{{ i + 1 }}</span>
+              <span class="pts">+{{ p.mission.points }}</span>
+              @if (p.done) {
+                <span class="visited">✅ Visitado</span>
+              }
+            </div>
+            <div class="body">
+              <h3>{{ p.mission.title }}</h3>
+              <div class="meta">
+                <span>👣 {{ p.visits }} {{ p.visits === 1 ? 'visita' : 'visitas' }}</span>
+                @if (p.distance !== null) {
+                  <span>📏 {{ fmtDistance(p.distance) }}</span>
+                }
+              </div>
+              @if (p.near && !p.done) {
+                <button class="btn primary small full" [disabled]="busy() === p.mission.id" (click)="complete(p.mission, $event)">
+                  {{ busy() === p.mission.id ? 'Verificando…' : '🎯 ¡Estás aquí! Completar' }}
+                </button>
+              } @else if (!p.done) {
+                <span class="go">🧭 Ver ruta</span>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</section>

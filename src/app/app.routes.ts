@@ -1,7 +1,11 @@
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', loadComponent: () => import('./features/map/map-page').then((m) => m.MapPage), title: 'MicroQuest · Mapa' },
+  {
+    path: '',
+    loadComponent: () => import('./features/explore/explore-page').then((m) => m.ExplorePage),
+    title: 'MicroQuest · Explorar',
+  },
   {
     path: 'misiones',
     loadComponent: () => import('./features/missions/missions-page').then((m) => m.MissionsPage),
