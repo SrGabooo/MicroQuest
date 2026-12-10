@@ -26,7 +26,10 @@ MicroQuest permite crear misiones geolocalizadas que otros usuarios pueden compl
 3. **Mapa en recuadro:** te muestra como una personita con tu nickname, que se mueve contigo.
 4. **Lugares más visitados:** debajo del mapa, con nombre y foto. Se descubren automáticamente la primera vez que alguien juega en una ciudad (Wikidata, Wikipedia y Wikimedia Commons) y se guardan en Supabase para todos.
 5. **Ruta de ida:** al tocar un lugar se dibuja la ruta a pie (OSRM de routing.openstreetmap.de), que se recalcula mientras caminas.
-6. **Niveles "Conocer &lt;ciudad&gt;":** cuantos más lugares visitas (a menos de 100 m), más subes: Recién llegado → Turista curioso → Explorador → Conocedor → Guía local → Leyenda.
+6. **Usuario guardado en el dispositivo:** el nickname, el id de jugador, la ubicación activada y tus visitas quedan en el navegador; al volver entras directo.
+7. **Visitas:** cada lugar cuenta cuántas veces lo visitaste (pausa de 30 min entre visitas). La primera visita da los puntos.
+8. **Recomendar lugar:** agregas restaurantes, parques, canchas, tiendas, farmacias… con su ubicación en el mapa. Se guardan en *Mis lugares* como privados y puedes activar que los vean los demás.
+9. **Niveles "Conocer &lt;ciudad&gt;":** cuantos más lugares visitas (a menos de 100 m), más subes: Recién llegado → Turista curioso → Explorador → Conocedor → Guía local → Leyenda.
 
 ## Arquitectura
 ```
@@ -37,6 +40,8 @@ Angular (standalone + signals, zoneless)
 └── features/
     ├── onboarding/ Nickname + permiso de ubicación
     ├── explore/   Ciudad, nivel, mapa en recuadro, lugares con foto y rutas
+    ├── recommend/ Recomendar lugar (tipo, ubicación, público/privado)
+    ├── my-places/ Mis lugares: visitados (con conteo) y recomendados
     ├── missions/  Listado de misiones
     └── ranking/   Clasificación
 Supabase: PostgreSQL (RLS) · Realtime
@@ -52,6 +57,8 @@ Migraciones en [`supabase/migrations`](supabase/migrations):
 - RLS activado: lectura e inserción públicas (prototipo), sin edición ni borrado de misiones.
 - Función `complete_mission()`: única vía para completar una misión. Calcula en el servidor la distancia (Haversine) entre el jugador y la misión y rechaza si supera 100 m (+ hasta 50 m de tolerancia por precisión del GPS). La inserción directa en `mission_completions` está bloqueada.
 - Realtime habilitado en las tres tablas.
+- `place_visits` + vista `place_stats`: todas las visitas (repetibles) y su conteo por lugar. Se registran solo con `visit_place()`, que valida distancia y pausa de 30 min.
+- Lugares privados: `missions.is_public`. La app envía la cabecera `x-participant-id` y RLS (`requesting_participant()`) muestra los privados solo a su creador, que también puede editarlos o borrarlos.
 - `cities`: ciudades cuyos lugares ya fueron descubiertos; las misiones guardan `city`, `photo_url`, `popularity` y `external_id` (id de Wikidata/Wikipedia, único).
 
 ## Desarrollo local
