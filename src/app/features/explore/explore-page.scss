@@ -173,6 +173,16 @@
   flex: 1;
   h3 { margin: 0; font-size: 1rem; line-height: 1.25; }
 }
+.desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .meta { display: flex; gap: 12px; font-size: 0.82rem; color: var(--muted); }
 .go { margin-top: auto; font-weight: 800; font-size: 0.85rem; color: var(--sea); }
 

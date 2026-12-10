@@ -116,6 +116,7 @@
             </div>
             <div class="body">
               <h3>{{ p.mission.title }}</h3>
+              <p class="desc">{{ descOf(p.mission) }}</p>
               <div class="meta">
                 <span>👣 {{ p.visits }} {{ p.visits === 1 ? 'visita' : 'visitas' }}</span>
                 @if (p.distance !== null) {

@@ -7,6 +7,7 @@ import { ParticipantService } from '../../core/participant.service';
 import { COMPLETION_RADIUS_M, LocationService } from '../../core/location.service';
 import { ToastService } from '../../core/toast.service';
 import { distanceMeters, formatDistance } from '../../core/geo';
+import { fallbackDescription } from '../../core/place-descriptions';
 
 type Filter = 'todas' | 'pendientes' | 'completadas';
 
@@ -53,6 +54,10 @@ export class MissionsPage {
     if (pos) items.sort((a, b) => (a.distance ?? 0) - (b.distance ?? 0));
     return items;
   });
+
+  protected descOf(m: Mission): string {
+    return m.description?.trim() || fallbackDescription(m, m.city ?? 'tu ciudad');
+  }
 
   protected fmt(d: number | null): string {
     return d === null ? '' : formatDistance(d);

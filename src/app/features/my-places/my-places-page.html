@@ -35,6 +35,7 @@
             <div class="info">
               <strong>{{ v.mission.title }}</strong>
               <span class="muted small">{{ typeLabel(v.mission.category) }}{{ v.mission.city ? ' · ' + v.mission.city : '' }}</span>
+              <span class="small desc">{{ descOf(v.mission) }}</span>
               <span class="muted small">Última visita: {{ v.last | date: 'd MMM y, HH:mm' }}</span>
             </div>
             <div class="right">
@@ -60,9 +61,7 @@
             <div class="info">
               <strong>{{ m.title }}</strong>
               <span class="muted small">{{ typeLabel(m.category) }}{{ m.city ? ' · ' + m.city : '' }} · 👣 {{ visitsOf(m.id) }} visitas</span>
-              @if (m.description) {
-                <span class="small desc">{{ m.description }}</span>
-              }
+              <span class="small desc">{{ descOf(m) }}</span>
               <div class="actions">
                 <button
                   class="vis"

@@ -59,9 +59,7 @@
           </div>
           <span class="m-points">+{{ item.mission.points }}</span>
         </div>
-        @if (item.mission.description) {
-          <p class="m-desc">{{ item.mission.description }}</p>
-        }
+        <p class="m-desc">{{ descOf(item.mission) }}</p>
         <div class="m-meta muted">
           <span>👥 {{ item.count }}</span>
           @if (item.distance !== null) {

@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import { CATEGORIES, Mission, categoryEmoji } from '../../core/models';
 import { QuestStore } from '../../core/quest-store.service';
 import { ToastService } from '../../core/toast.service';
+import { fallbackDescription } from '../../core/place-descriptions';
 
 type Tab = 'visitados' | 'recomendados';
 
@@ -39,6 +40,10 @@ export class MyPlacesPage {
 
   protected typeLabel(value: string | null): string {
     return CATEGORIES.find((c) => c.value === value)?.label ?? 'Lugar';
+  }
+
+  protected descOf(m: Mission): string {
+    return m.description?.trim() || fallbackDescription(m, m.city ?? 'tu ciudad');
   }
 
   protected visitsOf(id: string): number {

@@ -21,6 +21,7 @@ import { CityService } from '../../core/city.service';
 import { RouteService, WalkingRoute, formatDuration } from '../../core/route.service';
 import { distanceMeters, formatDistance } from '../../core/geo';
 import { levelFor } from '../../core/levels';
+import { fallbackDescription } from '../../core/place-descriptions';
 
 /** Radio (m) para considerar que una misión pertenece a la zona del jugador. */
 const AREA_RADIUS_M = 15000;
@@ -257,12 +258,10 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
       (p.mine ? ` · tú: ${p.mine}` : '') +
       (p.distance !== null ? ` · 📏 ${formatDistance(p.distance)}` : '');
     el.appendChild(head);
-    if (m.description) {
-      const d = document.createElement('p');
-      d.className = 'mq-popup-desc';
-      d.textContent = m.description;
-      el.appendChild(d);
-    }
+    const d = document.createElement('p');
+    d.className = 'mq-popup-desc';
+    d.textContent = this.descOf(m);
+    el.appendChild(d);
     const actions = document.createElement('div');
     actions.className = 'mq-popup-actions';
     const go = document.createElement('button');
@@ -421,6 +420,11 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
     this.routeLayer = undefined;
     this.routeFrom = undefined;
     this.renderMarkers();
+  }
+
+  /** Descripción corta del lugar (o una según su tipo si no tiene). */
+  protected descOf(m: Mission): string {
+    return m.description?.trim() || fallbackDescription(m, m.city ?? this.city()?.name ?? 'tu ciudad');
   }
 
   protected fmtDistance(m: number): string {
