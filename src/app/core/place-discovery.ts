@@ -1,5 +1,6 @@
 import { distanceMeters } from './geo';
 import { NewMission } from './models';
+import { shortDescriptions } from './place-descriptions';
 
 /**
  * Descubre los lugares destacados de una ciudad con datos abiertos:
@@ -219,9 +220,14 @@ export async function discoverPlaces(city: CityRef): Promise<NewMission[]> {
     }),
   );
 
-  return top.map((c) => ({
+  const descriptions = await shortDescriptions(
+    top.map((c) => ({ title: c.title, category: c.kind, description: c.description, wiki_url: c.wikiUrl })),
+    city.name,
+  );
+
+  return top.map((c, i) => ({
     title: c.title.slice(0, 80),
-    description: c.description ? c.description.charAt(0).toUpperCase() + c.description.slice(1) : `Lugar destacado de ${city.name}.`,
+    description: descriptions[i],
     latitude: c.lat,
     longitude: c.lng,
     points: Math.min(30, 10 + Math.round(c.popularity / 5) * 5),
