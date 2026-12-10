@@ -2,7 +2,10 @@
   <div class="page-head">
     <div>
       <h1>Misiones disponibles</h1>
-      <p class="muted">{{ store.missions().length }} misiones en la ciudad · has completado {{ store.myCompletedIds().size }}</p>
+      <p class="muted">
+        {{ store.missions().length }} misiones en la ciudad · has completado {{ store.myCompletedIds().size }} ·
+        ve al lugar (a menos de {{ radius }} m) para completarlas
+      </p>
     </div>
     <button class="btn ghost" (click)="location.locate()">
       {{ location.status() === 'ok' ? '📍 Ordenadas por cercanía' : '📍 Ordenar por cercanía' }}
@@ -64,8 +67,23 @@
           @if (item.done) {
             <span class="done-badge">✅ Completada</span>
           } @else {
-            <button class="btn primary small" [disabled]="busy() === item.mission.id" (click)="complete(item.mission)">
-              {{ busy() === item.mission.id ? '…' : 'Completar' }}
+            <button
+              class="btn small"
+              [class.primary]="item.near"
+              [class.ghost]="!item.near"
+              [disabled]="busy() === item.mission.id"
+              [title]="'Debes estar a menos de ' + radius + ' m'"
+              (click)="complete(item.mission)"
+            >
+              @if (busy() === item.mission.id) {
+                Verificando…
+              } @else if (item.near) {
+                🎯 Completar
+              } @else if (item.distance === null) {
+                📍 Estoy aquí
+              } @else {
+                🚶 Acércate
+              }
             </button>
           }
         </div>

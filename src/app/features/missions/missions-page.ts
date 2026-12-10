@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { CATEGORIES, Mission, categoryEmoji } from '../../core/models';
 import { QuestStore } from '../../core/quest-store.service';
 import { ParticipantService } from '../../core/participant.service';
-import { LocationService } from '../../core/location.service';
+import { COMPLETION_RADIUS_M, LocationService } from '../../core/location.service';
 import { ToastService } from '../../core/toast.service';
 import { distanceMeters, formatDistance } from '../../core/geo';
 
@@ -22,6 +22,7 @@ export class MissionsPage {
   protected readonly location = inject(LocationService);
   private readonly toast = inject(ToastService);
 
+  protected readonly radius = COMPLETION_RADIUS_M;
   protected readonly categories = CATEGORIES;
   protected readonly emoji = categoryEmoji;
   protected readonly filter = signal<Filter>('todas');
@@ -40,7 +41,11 @@ export class MissionsPage {
       done: done.has(m.id),
       count: this.store.completionCount().get(m.id) ?? 0,
       distance: pos ? distanceMeters(pos.lat, pos.lng, m.latitude, m.longitude) : null,
-    }));
+    }))
+      .map((i) => ({
+        ...i,
+        near: i.distance !== null && i.distance <= COMPLETION_RADIUS_M + Math.min(pos?.accuracy ?? 0, 50),
+      }));
     if (f === 'pendientes') items = items.filter((i) => !i.done);
     if (f === 'completadas') items = items.filter((i) => i.done);
     if (cat) items = items.filter((i) => i.mission.category === cat);
@@ -60,7 +65,7 @@ export class MissionsPage {
       await this.store.completeMission(m.id);
       this.toast.show(`🎉 ¡Misión completada! +${m.points} puntos`, 'ok');
     } catch (e) {
-      this.toast.show(`Error: ${(e as Error).message}`, 'error');
+      this.toast.show((e as Error).message, 'error');
     } finally {
       this.busy.set(null);
     }
