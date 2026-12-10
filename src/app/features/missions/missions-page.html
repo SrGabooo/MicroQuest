@@ -46,10 +46,16 @@
     @for (item of list(); track item.mission.id) {
       <article class="mission card" [class.is-done]="item.done">
         <div class="m-head">
-          <span class="m-emoji">{{ emoji(item.mission.category) }}</span>
+          <span class="m-emoji">
+            @if (item.mission.photo_url) {
+              <img [src]="item.mission.photo_url" [alt]="item.mission.title" loading="lazy" referrerpolicy="no-referrer" />
+            } @else {
+              {{ emoji(item.mission.category) }}
+            }
+          </span>
           <div class="m-title">
             <h3>{{ item.mission.title }}</h3>
-            <span class="tag">{{ item.mission.category }}</span>
+            <span class="tag">{{ item.mission.category }}{{ item.mission.city ? ' · ' + item.mission.city : '' }}</span>
           </div>
           <span class="m-points">+{{ item.mission.points }}</span>
         </div>
