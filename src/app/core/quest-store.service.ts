@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { SupabaseService } from './supabase.service';
 import { ParticipantService } from './participant.service';
+import { LocationService } from './location.service';
 import { LeaderboardEntry, Mission, MissionCompletion, NewMission } from './models';
 
 /** Estado compartido de misiones, completados y ranking, sincronizado con Supabase Realtime. */
@@ -9,6 +10,7 @@ import { LeaderboardEntry, Mission, MissionCompletion, NewMission } from './mode
 export class QuestStore {
   private readonly supabase = inject(SupabaseService);
   private readonly participant = inject(ParticipantService);
+  private readonly location = inject(LocationService);
   private channel?: RealtimeChannel;
 
   readonly missions = signal<Mission[]>([]);
@@ -98,15 +100,25 @@ export class QuestStore {
     return mission;
   }
 
+  /**
+   * Completa una misión validando la distancia en el servidor (función complete_mission en Supabase).
+   * Pide una ubicación fresca antes de enviar.
+   */
   async completeMission(missionId: string): Promise<void> {
     if (this.myCompletedIds().has(missionId)) return;
+    const pos = await this.location.locate();
+    if (!pos) {
+      throw new Error('Activa la ubicación del navegador: necesitas estar en el lugar para completar la misión.');
+    }
     await this.participant.ensureRegistered();
-    const { data, error } = await this.supabase.client
-      .from('mission_completions')
-      .insert({ mission_id: missionId, participant_id: this.participant.id })
-      .select()
-      .single();
-    if (error && error.code !== '23505') throw error;
+    const { data, error } = await this.supabase.client.rpc('complete_mission', {
+      p_mission_id: missionId,
+      p_participant_id: this.participant.id,
+      p_latitude: pos.lat,
+      p_longitude: pos.lng,
+      p_accuracy: pos.accuracy,
+    });
+    if (error) throw new Error(error.message);
     if (data) {
       const c = data as MissionCompletion;
       this.completions.update((list) => (list.some((x) => x.id === c.id) ? list : [...list, c]));
