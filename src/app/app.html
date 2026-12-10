@@ -5,7 +5,7 @@
   </a>
   <nav class="tabs">
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-      <span class="tab-icon">🗺️</span><span class="tab-label">Mapa</span>
+      <span class="tab-icon">🧭</span><span class="tab-label">Explorar</span>
     </a>
     <a routerLink="/misiones" routerLinkActive="active">
       <span class="tab-icon">🎯</span><span class="tab-label">Misiones</span>
@@ -15,6 +15,7 @@
     </a>
   </nav>
   <button class="player" (click)="participant.promptOpen.set(true)" title="Cambiar nombre">
+    <span class="player-avatar">🧍</span>
     <span class="player-name">{{ participant.displayName() ?? 'Invitado' }}</span>
     <span class="points-pill">⭐ {{ store.myPoints() }}</span>
   </button>
@@ -30,5 +31,8 @@
 
 @if (participant.promptOpen()) {
   <mq-name-dialog />
+}
+@if (showOnboarding()) {
+  <mq-onboarding />
 }
 <mq-toast-host />
