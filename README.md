@@ -13,20 +13,30 @@ MicroQuest permite crear misiones geolocalizadas que otros usuarios pueden compl
 ## MVP
 | # | Funcionalidad | Dónde |
 |---|---|---|
-| 1 | Mapa con misiones | `features/map` (Leaflet + OpenStreetMap) |
+| 1 | Mapa con misiones | `features/explore` (Leaflet + OpenStreetMap) |
 | 2 | Crear misión colocando un marcador | Botón **+ Crear misión** → toca el mapa → formulario |
 | 3 | Consultar misiones disponibles | `features/missions` (filtros, búsqueda, orden por cercanía) |
 | 4 | Marcar misión como completada | Popup del mapa o tarjeta de misión, **solo estando a menos de 100 m** (validado en Supabase) |
 | 5 | Sumar puntos al participante | Vista `leaderboard` en PostgreSQL |
 | 6 | Clasificación | `features/ranking` (podio + lista, en tiempo real) |
 
+## Experiencia de juego
+1. **Bienvenida:** ingresas tu *nickname* y activas tu ubicación en tiempo real.
+2. **Ciudad detectada:** arriba del mapa aparece tu ciudad (Nominatim / OpenStreetMap).
+3. **Mapa en recuadro:** te muestra como una personita con tu nickname, que se mueve contigo.
+4. **Lugares más visitados:** debajo del mapa, con nombre y foto. Se descubren automáticamente la primera vez que alguien juega en una ciudad (Wikidata, Wikipedia y Wikimedia Commons) y se guardan en Supabase para todos.
+5. **Ruta de ida:** al tocar un lugar se dibuja la ruta a pie (OSRM de routing.openstreetmap.de), que se recalcula mientras caminas.
+6. **Niveles "Conocer &lt;ciudad&gt;":** cuantos más lugares visitas (a menos de 100 m), más subes: Recién llegado → Turista curioso → Explorador → Conocedor → Guía local → Leyenda.
+
 ## Arquitectura
 ```
 Angular (standalone + signals, zoneless)
 ├── core/        SupabaseService · ParticipantService · QuestStore (Realtime) · LocationService
+│                CityService · place-discovery · RouteService · levels
 ├── shared/      Diálogo de nombre · Toasts
 └── features/
-    ├── map/       Mapa Leaflet + creación de misiones
+    ├── onboarding/ Nickname + permiso de ubicación
+    ├── explore/   Ciudad, nivel, mapa en recuadro, lugares con foto y rutas
     ├── missions/  Listado de misiones
     └── ranking/   Clasificación
 Supabase: PostgreSQL (RLS) · Realtime
@@ -42,6 +52,7 @@ Migraciones en [`supabase/migrations`](supabase/migrations):
 - RLS activado: lectura e inserción públicas (prototipo), sin edición ni borrado de misiones.
 - Función `complete_mission()`: única vía para completar una misión. Calcula en el servidor la distancia (Haversine) entre el jugador y la misión y rechaza si supera 100 m (+ hasta 50 m de tolerancia por precisión del GPS). La inserción directa en `mission_completions` está bloqueada.
 - Realtime habilitado en las tres tablas.
+- `cities`: ciudades cuyos lugares ya fueron descubiertos; las misiones guardan `city`, `photo_url`, `popularity` y `external_id` (id de Wikidata/Wikipedia, único).
 
 ## Desarrollo local
 ```bash
