@@ -15,7 +15,7 @@ import * as L from 'leaflet';
 import { CATEGORIES, Mission, categoryEmoji } from '../../core/models';
 import { QuestStore } from '../../core/quest-store.service';
 import { ParticipantService } from '../../core/participant.service';
-import { LocationService } from '../../core/location.service';
+import { COMPLETION_RADIUS_M, LocationService, UserPosition } from '../../core/location.service';
 import { ToastService } from '../../core/toast.service';
 import { distanceMeters, formatDistance } from '../../core/geo';
 
@@ -59,23 +59,7 @@ export class MapPage implements AfterViewInit, OnDestroy {
       const pos = this.location.position();
       this.renderMarkers(missions, completed, counts, pos);
     });
-    effect(() => {
-      const pos = this.location.position();
-      if (!this.map || !pos) return;
-      if (!this.userMarker) {
-        this.userMarker = L.circleMarker([pos.lat, pos.lng], {
-          radius: 9,
-          color: '#fff',
-          weight: 3,
-          fillColor: '#2563eb',
-          fillOpacity: 1,
-        })
-          .bindTooltip('Estás aquí')
-          .addTo(this.map);
-      } else {
-        this.userMarker.setLatLng([pos.lat, pos.lng]);
-      }
-    });
+    effect(() => this.drawUser(this.location.position()));
   }
 
   ngAfterViewInit(): void {
@@ -97,7 +81,25 @@ export class MapPage implements AfterViewInit, OnDestroy {
       this.store.completionCount(),
       this.location.position(),
     );
+    this.drawUser(this.location.position());
     setTimeout(() => this.map?.invalidateSize(), 0);
+  }
+
+  private drawUser(pos: UserPosition | null): void {
+    if (!this.map || !pos) return;
+    if (!this.userMarker) {
+      this.userMarker = L.circleMarker([pos.lat, pos.lng], {
+        radius: 9,
+        color: '#fff',
+        weight: 3,
+        fillColor: '#2563eb',
+        fillOpacity: 1,
+      })
+        .bindTooltip('Estás aquí')
+        .addTo(this.map);
+    } else {
+      this.userMarker.setLatLng([pos.lat, pos.lng]);
+    }
   }
 
   ngOnDestroy(): void {
@@ -118,11 +120,13 @@ export class MapPage implements AfterViewInit, OnDestroy {
     m: Mission,
     completed: boolean,
     count: number,
-    pos: { lat: number; lng: number } | null,
+    pos: UserPosition | null,
   ): HTMLElement {
     const el = document.createElement('div');
     el.className = 'mq-popup';
-    const dist = pos ? formatDistance(distanceMeters(pos.lat, pos.lng, m.latitude, m.longitude)) : null;
+    const meters = pos ? distanceMeters(pos.lat, pos.lng, m.latitude, m.longitude) : null;
+    const dist = meters !== null ? formatDistance(meters) : null;
+    const near = meters !== null && meters <= COMPLETION_RADIUS_M + Math.min(pos?.accuracy ?? 0, 50);
     el.innerHTML = `
       <div class="mq-popup-head">
         <span class="mq-popup-emoji">${categoryEmoji(m.category)}</span>
@@ -136,10 +140,24 @@ export class MapPage implements AfterViewInit, OnDestroy {
     el.querySelector('strong')!.textContent = m.title;
     el.querySelector('.mq-popup-desc')!.textContent = m.description ?? '';
     const btn = document.createElement('button');
-    btn.className = completed ? 'btn done full' : 'btn primary full';
-    btn.textContent = completed ? '✅ Misión completada' : `Completar misión (+${m.points})`;
-    btn.disabled = completed;
+    if (completed) {
+      btn.className = 'btn done full';
+      btn.textContent = '✅ Misión completada';
+      btn.disabled = true;
+    } else if (near) {
+      btn.className = 'btn primary full';
+      btn.textContent = `🎯 Completar misión (+${m.points})`;
+    } else {
+      btn.className = 'btn ghost full';
+      btn.textContent = meters === null ? '📍 Comprobar mi ubicación' : `🚶 Acércate (estás a ${dist})`;
+    }
     btn.addEventListener('click', () => this.complete(m));
+    if (!completed) {
+      const rule = document.createElement('div');
+      rule.className = 'mq-popup-rule';
+      rule.textContent = `Debes estar a menos de ${COMPLETION_RADIUS_M} m del lugar para completarla.`;
+      el.appendChild(rule);
+    }
     el.appendChild(btn);
     return el;
   }
@@ -148,7 +166,7 @@ export class MapPage implements AfterViewInit, OnDestroy {
     missions: Mission[],
     completed: Set<string>,
     counts: Map<string, number>,
-    pos: { lat: number; lng: number } | null,
+    pos: UserPosition | null,
   ): void {
     if (!this.map) return;
     const seen = new Set<string>();
@@ -195,7 +213,7 @@ export class MapPage implements AfterViewInit, OnDestroy {
       await this.store.completeMission(m.id);
       this.toast.show(`🎉 ¡Misión completada! +${m.points} puntos`, 'ok');
     } catch (e) {
-      this.toast.show(`Error: ${(e as Error).message}`, 'error');
+      this.toast.show((e as Error).message, 'error');
     }
   }
 
@@ -266,7 +284,7 @@ export class MapPage implements AfterViewInit, OnDestroy {
       this.toast.show('📍 Misión publicada para todos los exploradores', 'ok');
       setTimeout(() => this.markers.get(mission.id)?.openPopup(), 50);
     } catch (e) {
-      this.toast.show(`Error: ${(e as Error).message}`, 'error');
+      this.toast.show((e as Error).message, 'error');
     } finally {
       this.saving.set(false);
     }
