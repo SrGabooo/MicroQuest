@@ -1,0 +1,92 @@
+<section class="container narrow">
+  <div class="head">
+    <div>
+      <h1>⭐ Mis lugares</h1>
+      <p class="muted">Guardados en este dispositivo y en tu perfil de explorador.</p>
+    </div>
+    <a class="btn primary" routerLink="/recomendar">+ Recomendar lugar</a>
+  </div>
+
+  <div class="seg">
+    <button [class.active]="tab() === 'visitados'" (click)="tab.set('visitados')">
+      👣 Visitados <span class="count">{{ visited().length }}</span>
+    </button>
+    <button [class.active]="tab() === 'recomendados'" (click)="tab.set('recomendados')">
+      ⭐ Recomendados <span class="count">{{ recommended().length }}</span>
+    </button>
+  </div>
+
+  @if (tab() === 'visitados') {
+    @if (visited().length) {
+      <p class="summary">
+        Has visitado <b>{{ visited().length }}</b> {{ visited().length === 1 ? 'lugar' : 'lugares' }} en
+        <b>{{ totalVisits() }}</b> {{ totalVisits() === 1 ? 'visita' : 'visitas' }}.
+      </p>
+      <ul class="list">
+        @for (v of visited(); track v.mission.id) {
+          <li class="item card">
+            <span class="thumb">
+              @if (v.mission.photo_url) {
+                <img [src]="v.mission.photo_url" [alt]="v.mission.title" loading="lazy" referrerpolicy="no-referrer" />
+              } @else {
+                {{ emoji(v.mission.category) }}
+              }
+            </span>
+            <div class="info">
+              <strong>{{ v.mission.title }}</strong>
+              <span class="muted small">{{ typeLabel(v.mission.category) }}{{ v.mission.city ? ' · ' + v.mission.city : '' }}</span>
+              <span class="muted small">Última visita: {{ v.last | date: 'd MMM y, HH:mm' }}</span>
+            </div>
+            <div class="right">
+              <span class="times">{{ v.count }}×</span>
+              <a class="btn ghost small" routerLink="/" [queryParams]="{ mission: v.mission.id }">Mapa</a>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty card">
+        <div class="big">👣</div>
+        <p>Aún no has visitado lugares. Ve a uno (a menos de 100 m) y registra tu visita.</p>
+        <a class="btn primary" routerLink="/">🧭 Explorar</a>
+      </div>
+    }
+  } @else {
+    @if (recommended().length) {
+      <ul class="list">
+        @for (m of recommended(); track m.id) {
+          <li class="item card">
+            <span class="thumb">{{ emoji(m.category) }}</span>
+            <div class="info">
+              <strong>{{ m.title }}</strong>
+              <span class="muted small">{{ typeLabel(m.category) }}{{ m.city ? ' · ' + m.city : '' }} · 👣 {{ visitsOf(m.id) }} visitas</span>
+              @if (m.description) {
+                <span class="small desc">{{ m.description }}</span>
+              }
+              <div class="actions">
+                <button
+                  class="vis"
+                  [class.public]="m.is_public"
+                  [disabled]="busy() === m.id"
+                  (click)="toggleVisibility(m)"
+                  [title]="m.is_public ? 'Hacer privado' : 'Hacer público'"
+                >
+                  {{ m.is_public ? '🌎 Público' : '🔒 Privado' }}
+                  <span class="switch-mini" [class.on]="m.is_public"></span>
+                </button>
+                <a class="btn ghost small" routerLink="/" [queryParams]="{ mission: m.id }">Ver en mapa</a>
+                <button class="btn ghost small danger" [disabled]="busy() === m.id" (click)="remove(m)">Eliminar</button>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="empty card">
+        <div class="big">⭐</div>
+        <p>Aún no has recomendado lugares. ¿Conoces un buen restaurante, una cancha o un parque?</p>
+        <a class="btn primary" routerLink="/recomendar">+ Recomendar lugar</a>
+      </div>
+    }
+  }
+</section>
