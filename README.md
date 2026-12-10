@@ -1,5 +1,7 @@
 # 🗺️ MicroQuest — Explora tu ciudad como un videojuego
 
+🔗 **Demo:** https://microquest-xi.vercel.app
+
 Convierte la ciudad en un videojuego: descubre lugares, completa misiones geolocalizadas y gana puntos para subir en la clasificación.
 
 ## Problema
@@ -49,4 +51,4 @@ npm run build      # dist/microquest/browser
 La URL y la *anon key* de Supabase están en `src/environments/environment.ts` (la anon key es pública por diseño; los permisos los controla RLS).
 
 ## Deploy
-Desplegado en Vercel (`vercel.json` incluye el rewrite SPA).
+Desplegado en Vercel (`vercel.json` incluye el rewrite SPA). El proyecto está conectado a este repositorio: cada push a `main` se despliega automáticamente en producción.
