@@ -15,7 +15,19 @@ export const COMPLETION_RADIUS_M = 100;
 export class LocationService {
   readonly position = signal<UserPosition | null>(null);
   readonly status = signal<'idle' | 'locating' | 'ok' | 'denied'>('idle');
+  /** El jugador decidió seguir sin ubicación. */
+  readonly skipped = signal(false);
   private watchId: number | null = null;
+
+  /** true si el navegador ya concedió el permiso antes (no hará falta preguntar). */
+  async alreadyGranted(): Promise<boolean> {
+    try {
+      const p = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
+      return p?.state === 'granted';
+    } catch {
+      return false;
+    }
+  }
 
   private toPosition(pos: GeolocationPosition): UserPosition {
     return { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };

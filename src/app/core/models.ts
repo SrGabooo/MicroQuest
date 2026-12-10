@@ -8,6 +8,13 @@ export interface Mission {
   category: string | null;
   created_by: string | null;
   created_at: string;
+  city: string | null;
+  country: string | null;
+  photo_url: string | null;
+  source: string | null;
+  external_id: string | null;
+  popularity: number | null;
+  wiki_url: string | null;
 }
 
 export interface NewMission {
@@ -17,6 +24,13 @@ export interface NewMission {
   longitude: number;
   points: number;
   category: string;
+  city?: string | null;
+  country?: string | null;
+  photo_url?: string | null;
+  source?: string;
+  external_id?: string;
+  popularity?: number;
+  wiki_url?: string | null;
 }
 
 export interface MissionCompletion {
@@ -40,6 +54,12 @@ export const CATEGORIES: { value: string; label: string; emoji: string }[] = [
   { value: 'histórico', label: 'Histórico', emoji: '🏛️' },
   { value: 'ruta', label: 'Ruta turística', emoji: '🧭' },
   { value: 'recomendado', label: 'Recomendado', emoji: '⭐' },
+  { value: 'playa', label: 'Playa', emoji: '🏖️' },
+  { value: 'museo', label: 'Museo / cultura', emoji: '🖼️' },
+  { value: 'iglesia', label: 'Iglesia', emoji: '⛪' },
+  { value: 'mirador', label: 'Mirador / naturaleza', emoji: '🌄' },
+  { value: 'deporte', label: 'Deporte', emoji: '🏟️' },
+  { value: 'compras', label: 'Compras / mercado', emoji: '🛍️' },
 ];
 
 export function categoryEmoji(category: string | null): string {
