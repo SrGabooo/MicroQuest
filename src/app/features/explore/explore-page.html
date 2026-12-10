@@ -41,7 +41,7 @@
 
   <!-- Mapa en recuadro -->
   <div class="map-box" #mapBox>
-    <div #map class="map" [class.creating]="createMode()"></div>
+    <div #map class="map"></div>
 
     @if (walk(); as w) {
       <div class="route-chip">
@@ -50,6 +50,9 @@
           <strong>{{ fmtDistance(w.distance) }} · {{ fmtDuration(w.duration) }}</strong>
           <span>hacia {{ selected()?.mission?.title }}{{ w.approximate ? ' (línea recta aprox.)' : '' }}</span>
         </div>
+        @if (selected(); as sel) {
+          <a class="chip-ext" [href]="externalRoute(sel.mission)" target="_blank" rel="noopener" title="Abrir en Google Maps">Maps ↗</a>
+        }
         <button class="chip-close" (click)="clearRoute()" aria-label="Quitar ruta">✕</button>
       </div>
     } @else if (routing()) {
@@ -58,37 +61,8 @@
 
     <div class="map-tools">
       <button class="tool" (click)="centerOnMe()" title="Centrar en mí">🧍</button>
-      <button class="tool create" [class.cancel]="createMode()" (click)="toggleCreate()">
-        {{ createMode() ? '✕ Cancelar' : '+ Crear misión' }}
-      </button>
+      <a class="tool create" routerLink="/recomendar">⭐ Recomendar lugar</a>
     </div>
-
-    @if (createMode()) {
-      <form class="create-panel card" (ngSubmit)="saveMission()">
-        @if (!draft()) {
-          <div class="hint">
-            <strong>👆 Toca el mapa</strong>
-            <p class="muted">para colocar el marcador de tu misión.</p>
-          </div>
-        } @else {
-          <h3>Nueva misión</h3>
-          <p class="muted coords">Arrastra el pin ➕ para ajustar el lugar</p>
-          <input name="title" [(ngModel)]="form.title" placeholder="Título: Ej. Encuentra el mural" maxlength="80" required />
-          <textarea name="description" [(ngModel)]="form.description" rows="2" placeholder="¿Qué deben buscar o hacer?"></textarea>
-          <div class="two">
-            <select name="category" [(ngModel)]="form.category">
-              @for (c of categories; track c.value) {
-                <option [value]="c.value">{{ c.emoji }} {{ c.label }}</option>
-              }
-            </select>
-            <input name="points" type="number" min="1" max="100" [(ngModel)]="form.points" aria-label="Puntos" />
-          </div>
-          <button class="btn primary full" type="submit" [disabled]="saving() || form.title.trim().length < 3">
-            {{ saving() ? 'Publicando…' : 'Publicar misión' }}
-          </button>
-        }
-      </form>
-    }
   </div>
 
   <!-- Lugares más visitados -->
@@ -110,7 +84,8 @@
           <p>📍 Activa tu ubicación para descubrir los lugares de tu ciudad.</p>
           <button class="btn primary" (click)="location.locate()">Activar ubicación</button>
         } @else {
-          <p>Aún no hay lugares registrados aquí. ¡Crea la primera misión con <b>+ Crear misión</b>!</p>
+          <p>Aún no hay lugares registrados aquí. ¡Recomienda el primero!</p>
+          <a class="btn primary" routerLink="/recomendar">⭐ Recomendar lugar</a>
         }
       </div>
     } @else {
@@ -133,7 +108,10 @@
               <span class="rank">#{{ i + 1 }}</span>
               <span class="pts">+{{ p.mission.points }}</span>
               @if (p.done) {
-                <span class="visited">✅ Visitado</span>
+                <span class="visited">✅ {{ p.mine > 1 ? 'Visitado ' + p.mine + ' veces' : 'Visitado' }}</span>
+              }
+              @if (p.mission.is_public === false) {
+                <span class="private">🔒 Privado</span>
               }
             </div>
             <div class="body">
@@ -144,12 +122,18 @@
                   <span>📏 {{ fmtDistance(p.distance) }}</span>
                 }
               </div>
-              @if (p.near && !p.done) {
+              @if (p.near) {
                 <button class="btn primary small full" [disabled]="busy() === p.mission.id" (click)="complete(p.mission, $event)">
-                  {{ busy() === p.mission.id ? 'Verificando…' : '🎯 ¡Estás aquí! Completar' }}
+                  @if (busy() === p.mission.id) {
+                    Verificando…
+                  } @else if (p.done) {
+                    📍 Registrar visita
+                  } @else {
+                    🎯 ¡Estás aquí! Completar
+                  }
                 </button>
-              } @else if (!p.done) {
-                <span class="go">🧭 Ver ruta</span>
+              } @else {
+                <span class="go">🧭 Cómo llegar</span>
               }
             </div>
           </article>

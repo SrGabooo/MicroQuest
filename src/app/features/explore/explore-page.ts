@@ -10,10 +10,9 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
-import { CATEGORIES, Mission, categoryEmoji } from '../../core/models';
+import { Mission, categoryEmoji } from '../../core/models';
 import { QuestStore } from '../../core/quest-store.service';
 import { ParticipantService } from '../../core/participant.service';
 import { COMPLETION_RADIUS_M, LocationService, UserPosition } from '../../core/location.service';
@@ -28,7 +27,10 @@ const AREA_RADIUS_M = 15000;
 
 interface PlaceView {
   mission: Mission;
+  /** Visitas totales de todos los jugadores. */
   visits: number;
+  /** Mis visitas a este lugar. */
+  mine: number;
   distance: number | null;
   done: boolean;
   near: boolean;
@@ -36,7 +38,7 @@ interface PlaceView {
 
 @Component({
   selector: 'mq-explore-page',
-  imports: [FormsModule],
+  imports: [RouterLink],
   templateUrl: './explore-page.html',
   styleUrl: './explore-page.scss',
 })
@@ -55,26 +57,21 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
   private markers = new Map<string, L.Marker>();
   private meMarker?: L.Marker;
   private accuracyCircle?: L.Circle;
-  private routeLine?: L.Polyline;
+  private routeLayer?: L.LayerGroup;
   private routeFrom?: { lat: number; lng: number };
-  private draftMarker?: L.Marker;
+  private arrivedNotified: string | null = null;
   private resizeObserver?: ResizeObserver;
   private centeredOnUser = false;
   private centeredOnMissions = false;
   private prevLevel: { city: string; level: number } | null = null;
 
   protected readonly emoji = categoryEmoji;
-  protected readonly categories = CATEGORIES;
   protected readonly radius = COMPLETION_RADIUS_M;
   protected readonly city = this.cityService.city;
   protected readonly selectedId = signal<string | null>(null);
   protected readonly walk = signal<WalkingRoute | null>(null);
   protected readonly routing = signal(false);
   protected readonly busy = signal<string | null>(null);
-  protected readonly createMode = signal(false);
-  protected readonly draft = signal<{ lat: number; lng: number } | null>(null);
-  protected readonly saving = signal(false);
-  form = { title: '', description: '', points: 10, category: 'lugar' };
 
   /** Misiones de la ciudad actual (por nombre de ciudad o cercanía). */
   protected readonly cityMissions = computed(() => {
@@ -94,14 +91,16 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
   protected readonly places = computed<PlaceView[]>(() => {
     const pos = this.location.position();
     const done = this.store.myCompletedIds();
-    const counts = this.store.completionCount();
+    const stats = this.store.stats();
+    const mine = this.store.myVisits();
     const tolerance = COMPLETION_RADIUS_M + Math.min(pos?.accuracy ?? 0, 50);
     return this.cityMissions()
       .map((m) => {
         const distance = pos ? distanceMeters(pos.lat, pos.lng, m.latitude, m.longitude) : null;
         return {
           mission: m,
-          visits: counts.get(m.id) ?? 0,
+          visits: stats.get(m.id)?.total_visits ?? 0,
+          mine: mine.get(m.id)?.count ?? 0,
           distance,
           done: done.has(m.id),
           near: distance !== null && distance <= tolerance,
@@ -162,9 +161,6 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
       maxZoom: 19,
       attribution: '&copy; colaboradores de <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(this.map);
-    this.map.on('click', (e: L.LeafletMouseEvent) => {
-      if (this.createMode()) this.setDraft(e.latlng.lat, e.latlng.lng);
-    });
     // El recuadro cambia de tamaño al cargar la ciudad/nivel o al girar el móvil
     this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize({ pan: false }));
     this.resizeObserver.observe(this.mapEl().nativeElement);
@@ -228,10 +224,11 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
 
   // ---------- Misiones ----------
 
-  private pinIcon(m: Mission, done: boolean, selected: boolean): L.DivIcon {
+  private pinIcon(m: Mission, done: boolean, selected: boolean, dim: boolean): L.DivIcon {
+    const lock = m.is_public === false ? '<i class="mq-pin-lock">🔒</i>' : '';
     return L.divIcon({
       className: '',
-      html: `<div class="mq-pin ${done ? 'done' : ''} ${selected ? 'selected' : ''}"><span>${done ? '✅' : categoryEmoji(m.category)}</span></div>`,
+      html: `<div class="mq-pin ${done ? 'done' : ''} ${selected ? 'selected' : ''} ${dim ? 'dim' : ''}"><span>${done ? '✅' : categoryEmoji(m.category)}</span>${lock}</div>`,
       iconSize: [40, 48],
       iconAnchor: [20, 46],
       popupAnchor: [0, -42],
@@ -256,7 +253,9 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
     head.querySelector('.mq-popup-emoji')!.textContent = categoryEmoji(m.category);
     head.querySelector('strong')!.textContent = m.title;
     head.querySelector('.mq-popup-meta')!.textContent =
-      `⭐ ${m.points} pts · 👣 ${p.visits} visitas` + (p.distance !== null ? ` · 📏 ${formatDistance(p.distance)}` : '');
+      `⭐ ${m.points} pts · 👣 ${p.visits} visitas` +
+      (p.mine ? ` · tú: ${p.mine}` : '') +
+      (p.distance !== null ? ` · 📏 ${formatDistance(p.distance)}` : '');
     el.appendChild(head);
     if (m.description) {
       const d = document.createElement('p');
@@ -271,13 +270,13 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
     go.textContent = '🧭 Cómo llegar';
     go.addEventListener('click', () => this.selectPlace(m, false));
     const btn = document.createElement('button');
-    if (p.done) {
-      btn.className = 'btn done small';
-      btn.textContent = '✅ Visitado';
-      btn.disabled = true;
-    } else if (p.near) {
+    if (p.near) {
       btn.className = 'btn primary small';
-      btn.textContent = `🎯 Completar +${m.points}`;
+      btn.textContent = p.done ? '📍 Registrar visita' : `🎯 Completar +${m.points}`;
+    } else if (p.done) {
+      btn.className = 'btn done small';
+      btn.textContent = `✅ Visitado ${p.mine > 1 ? p.mine + ' veces' : ''}`.trim();
+      btn.disabled = true;
     } else {
       btn.className = 'btn ghost small';
       btn.textContent = p.distance === null ? '📍 Estoy aquí' : `🚶 A ${formatDistance(p.distance)}`;
@@ -293,11 +292,12 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
     if (!this.map) return;
     const places = this.places();
     const selected = this.selectedId();
+    const routing = !!this.walk();
     const seen = new Set<string>();
     for (const p of places) {
       const m = p.mission;
       seen.add(m.id);
-      const icon = this.pinIcon(m, p.done, m.id === selected);
+      const icon = this.pinIcon(m, p.done, m.id === selected, routing && m.id !== selected);
       let marker = this.markers.get(m.id);
       if (!marker) {
         marker = L.marker([m.latitude, m.longitude], { icon })
@@ -357,21 +357,48 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
     this.routing.set(false);
     if (this.selectedId() !== m.id || !this.map) return;
     this.walk.set(r);
-    this.routeLine?.remove();
-    this.routeLine = L.polyline(r.path, {
+
+    this.routeLayer?.remove();
+    const layer = L.layerGroup();
+    const dest: L.LatLngTuple = [m.latitude, m.longitude];
+    // Borde blanco + línea coral + flujo animado hacia el destino
+    L.polyline(r.path, { color: '#ffffff', weight: 12, opacity: 0.95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layer);
+    L.polyline(r.path, {
       color: '#ff6b4a',
-      weight: 6,
-      opacity: 0.9,
-      dashArray: r.approximate ? '10 10' : undefined,
+      weight: 7,
+      opacity: 1,
       lineCap: 'round',
-    }).addTo(this.map);
+      lineJoin: 'round',
+      dashArray: r.approximate ? '12 12' : undefined,
+      interactive: false,
+    }).addTo(layer);
+    if (!r.approximate) {
+      L.polyline(r.path, { color: '#ffffff', weight: 3, opacity: 0.9, dashArray: '2 14', className: 'mq-route-flow', interactive: false }).addTo(layer);
+    }
+    // Último tramo a pie desde la calle hasta el lugar
+    const end = r.path[r.path.length - 1];
+    if (end && distanceMeters(end[0], end[1], dest[0], dest[1]) > 15) {
+      L.polyline([end, dest], { color: '#ff6b4a', weight: 4, dashArray: '4 8', opacity: 0.9, interactive: false }).addTo(layer);
+    }
+    // Salida y llegada
+    L.marker([from.lat, from.lng], {
+      icon: L.divIcon({ className: '', html: '<div class="mq-route-start">Salida</div>', iconSize: [56, 22], iconAnchor: [28, -32] }),
+      interactive: false,
+      zIndexOffset: 900,
+    }).addTo(layer);
+    L.marker(dest, {
+      icon: L.divIcon({ className: '', html: '<div class="mq-route-flag">🏁<span>Llegada</span></div>', iconSize: [70, 64], iconAnchor: [14, 108] }),
+      interactive: false,
+      zIndexOffset: 1500,
+    }).addTo(layer);
+    layer.addTo(this.map);
+    this.routeLayer = layer;
+    this.renderMarkers();
+
     if (fit) {
       this.map.closePopup();
-      const bounds = this.routeLine
-        .getBounds()
-        .extend([m.latitude, m.longitude])
-        .extend([from.lat, from.lng]);
-      this.map.fitBounds(bounds, { paddingTopLeft: [40, 110], paddingBottomRight: [40, 50], maxZoom: 17 });
+      const bounds = L.latLngBounds(r.path).extend(dest).extend([from.lat, from.lng]);
+      this.map.fitBounds(bounds, { paddingTopLeft: [50, 170], paddingBottomRight: [50, 70], maxZoom: 17 });
     }
   }
 
@@ -379,6 +406,10 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
   private maybeRefreshRoute(pos: UserPosition | null): void {
     const sel = this.selected();
     if (!pos || !sel || !this.routeFrom || this.routing()) return;
+    if (sel.near && this.arrivedNotified !== sel.mission.id) {
+      this.arrivedNotified = sel.mission.id;
+      this.toast.show(`🏁 ¡Llegaste a ${sel.mission.title}! Registra tu visita`, 'ok');
+    }
     if (distanceMeters(this.routeFrom.lat, this.routeFrom.lng, pos.lat, pos.lng) < 40) return;
     this.drawRoute(pos, sel.mission, false);
   }
@@ -386,8 +417,8 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
   clearRoute(): void {
     this.selectedId.set(null);
     this.walk.set(null);
-    this.routeLine?.remove();
-    this.routeLine = undefined;
+    this.routeLayer?.remove();
+    this.routeLayer = undefined;
     this.routeFrom = undefined;
     this.renderMarkers();
   }
@@ -399,6 +430,13 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
     return formatDuration(s);
   }
 
+  /** Enlace para seguir la ruta paso a paso en Google Maps. */
+  protected externalRoute(m: Mission): string {
+    const pos = this.location.position();
+    const origin = pos ? `&origin=${pos.lat},${pos.lng}` : '';
+    return `https://www.google.com/maps/dir/?api=1${origin}&destination=${m.latitude},${m.longitude}&travelmode=walking`;
+  }
+
   // ---------- Completar ----------
 
   async complete(m: Mission, ev?: Event): Promise<void> {
@@ -406,84 +444,16 @@ export class ExplorePage implements AfterViewInit, OnDestroy {
     if (!(await this.participant.requireName())) return;
     this.busy.set(m.id);
     try {
-      await this.store.completeMission(m.id);
-      this.toast.show(`🎉 ¡Lugar visitado! +${m.points} puntos`, 'ok');
+      const r = await this.store.visitPlace(m.id);
+      this.toast.show(
+        r.first_visit ? `🎉 ¡Lugar visitado! +${r.points} puntos` : `📍 Visita registrada · llevas ${r.visit_count} visitas aquí`,
+        'ok',
+      );
       if (this.selectedId() === m.id) this.clearRoute();
     } catch (e) {
       this.toast.show((e as Error).message, 'error');
     } finally {
       this.busy.set(null);
-    }
-  }
-
-  // ---------- Crear misión ----------
-
-  toggleCreate(): void {
-    const next = !this.createMode();
-    this.createMode.set(next);
-    if (!next) this.clearDraft();
-    else {
-      this.map?.closePopup();
-      const pos = this.location.position();
-      if (pos) this.setDraft(pos.lat, pos.lng);
-    }
-  }
-
-  private setDraft(lat: number, lng: number): void {
-    this.draft.set({ lat, lng });
-    if (!this.map) return;
-    if (!this.draftMarker) {
-      this.draftMarker = L.marker([lat, lng], {
-        draggable: true,
-        zIndexOffset: 2000,
-        icon: L.divIcon({
-          className: '',
-          html: '<div class="mq-pin draft"><span>➕</span></div>',
-          iconSize: [40, 48],
-          iconAnchor: [20, 46],
-        }),
-      }).addTo(this.map);
-      this.draftMarker.on('dragend', () => {
-        const p = this.draftMarker!.getLatLng();
-        this.draft.set({ lat: p.lat, lng: p.lng });
-      });
-    } else {
-      this.draftMarker.setLatLng([lat, lng]);
-    }
-  }
-
-  private clearDraft(): void {
-    this.draft.set(null);
-    this.draftMarker?.remove();
-    this.draftMarker = undefined;
-    this.form = { title: '', description: '', points: 10, category: 'lugar' };
-  }
-
-  async saveMission(): Promise<void> {
-    const d = this.draft();
-    if (!d || this.form.title.trim().length < 3) return;
-    if (!(await this.participant.requireName())) return;
-    this.saving.set(true);
-    try {
-      const city = this.city();
-      const mission = await this.store.createMission({
-        title: this.form.title.trim(),
-        description: this.form.description.trim(),
-        latitude: d.lat,
-        longitude: d.lng,
-        points: Math.min(100, Math.max(1, Number(this.form.points) || 10)),
-        category: this.form.category,
-        city: city?.name ?? null,
-        country: city?.country ?? null,
-      });
-      this.clearDraft();
-      this.createMode.set(false);
-      this.toast.show('📍 Misión publicada para todos los exploradores', 'ok');
-      setTimeout(() => this.markers.get(mission.id)?.openPopup(), 80);
-    } catch (e) {
-      this.toast.show((e as Error).message, 'error');
-    } finally {
-      this.saving.set(false);
     }
   }
 }
